@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Study Timer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-gradient: linear-gradient(135deg, #1e4d3b 0%, #3a7d63 45%, #89c4a7 100%);
+      --card-bg: rgba(24, 58, 45, 0.45);
+      --card-border: rgba(214, 245, 227, 0.3);
+      --text-color: #f4fbf7;
+      --accent-color: #fde68a;
+      --btn-bg: #fde68a;
+      --btn-text: #1b4332;
+      --ring-track: rgba(255, 255, 255, 0.18);
+      --ring-progress: #fde68a;
+      --shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    /* 1. Ghibli Mode */
+    [data-theme="ghibli"] {
+      --bg-gradient: linear-gradient(135deg, #173d2f 0%, #2f6b53 50%, #74b496 100%);
+      --card-bg: rgba(18, 46, 36, 0.48);
+      --card-border: rgba(214, 245, 227, 0.3);
+      --text-color: #f4fbf7;
+      --accent-color: #fde68a;
+      --btn-bg: #fde68a;
+      --btn-text: #1b4332;
+      --ring-progress: #fde68a;
+    }
+
+    /* 2. Harry Potter Mode */
+    [data-theme="potter"] {
+      --bg-gradient: linear-gradient(135deg, #120a18 0%, #361026 50%, #571a21 100%);
+      --card-bg: rgba(22, 12, 25, 0.62);
+      --card-border: rgba(212, 175, 55, 0.4);
+      --text-color: #fdf6e3;
+      --accent-color: #f5c542;
+      --btn-bg: #d4af37;
+      --btn-text: #1a0f1d;
+      --ring-progress: #f5c542;
+    }
+
+    /* 3. Japan Sakura Mode */
+    [data-theme="japan"] {
+      --bg-gradient: linear-gradient(135deg, #33172b 0%, #7d3252 50%, #d9888b 100%);
+      --card-bg: rgba(48, 22, 41, 0.48);
+      --card-border: rgba(255, 214, 224, 0.35);
+      --text-color: #fff5f7;
+      --accent-color: #ffd6e0;
+      --btn-bg: #ffd6e0;
+      --btn-text: #4a1533;
+      --ring-progress: #ffb3c6;
+    }
+
+    /* 4. Autumn Leaves Mode */
+    [data-theme="autumn"] {
+      --bg-gradient: linear-gradient(135deg, #3b1106 0%, #8a2c0e 50%, #c96a04 100%);
+      --card-bg: rgba(58, 17, 6, 0.52);
+      --card-border: rgba(254, 215, 170, 0.32);
+      --text-color: #fff7ed;
+      --accent-color: #fed7aa;
+      --btn-bg: #fb923c;
+      --btn-text: #2c0b02;
+      --ring-progress: #fdba74;
+    }
+
+    /* 5. Cosmic Night Mode */
+    [data-theme="cosmic"] {
+      --bg-gradient: linear-gradient(135deg, #070b14 0%, #131d38 50%, #243566 100%);
+      --card-bg: rgba(13, 20, 38, 0.6);
+      --card-border: rgba(147, 197, 253, 0.28);
+      --text-color: #f8fafc;
+      --accent-color: #93c5fd;
+      --btn-bg: #93c5fd;
+      --btn-text: #0f172a;
+      --ring-progress: #93c5fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      width: 100vw;
+      background: var(--bg-gradient);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 40px;
+      transition: background 0.7s ease;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Floating Particles across full widescreen */
+    #particles-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .particle {
+      position: absolute;
+      top: -10%;
+      opacity: 0.75;
+      animation: fall linear infinite;
+      user-select: none;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg) translateX(0);
+        opacity: 0;
+      }
+      15% { opacity: 0.8; }
+      85% { opacity: 0.8; }
+      100% {
+        transform: translateY(110vh) rotate(360deg) translateX(40px);
+        opacity: 0;
+      }
+    }
+
+    /* Full-Width Header Bar */
+    .top-bar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--accent-color);
+      text-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+      user-select: none;
+    }
+
+    .theme-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--card-bg);
+      padding: 7px 10px;
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+    }
+
+    .theme-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-color);
+      padding: 8px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .theme-btn.active {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-icon-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-color);
+      height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      backdrop-filter: blur(14px);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .action-icon-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Main Widescreen Landscape Workspace */
+    .workspace {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1360px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+      align-items: stretch;
+      padding: 20px 0;
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 32px;
+      padding: 36px 40px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: all 0.4s ease;
+    }
+
+    /* Left Panel: Timer */
+    .timer-panel {
+      align-items: center;
+      text-align: center;
+    }
+
+    .mode-tabs {
+      display: flex;
+      width: 100%;
+      max-width: 460px;
+      gap: 8px;
+      margin-bottom: 28px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 7px;
+      border-radius: 18px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text-color);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .timer-wrapper {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-ring {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring__track {
+      stroke: var(--ring-track);
+      stroke-width: 10;
+      fill: transparent;
+    }
+
+    .progress-ring__circle {
+      stroke: var(--ring-progress);
+      stroke-width: 10;
+      stroke-linecap: round;
+      fill: transparent;
+      transition: stroke-dashoffset 0.3s linear, stroke 0.4s ease;
+    }
+
+    .timer-display {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .time-text {
+      font-size: 4.4rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-label {
+      font-size: 1rem;
+      margin-top: 12px;
+      opacity: 0.9;
+      font-weight: 500;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-primary {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      padding: 15px 52px;
+      border-radius: 18px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-color);
+      border: 1px solid var(--card-border);
+      padding: 15px 28px;
+      border-radius: 18px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Right Panel: Atmosphere, Focus Goal & Progress */
+    .side-panel {
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .quote-card {
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 24px;
+    }
+
+    .quote-tag {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent-color);
+      opacity: 0.85;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .theme-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.65rem;
+      line-height: 1.45;
+      color: var(--text-color);
+      font-style: italic;
+    }
+
+    .goal-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--accent-color);
+      letter-spacing: 0.5px;
+    }
+
+    .task-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: var(--text-color);
+      font-size: 1.02rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .task-input:focus {
+      border-color: var(--accent-color);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .task-input::placeholder {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent-color);
+    }
+
+    .stat-title {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    .clear-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--text-color);
+      opacity: 0.7;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: opacity 0.2s;
+    }
+
+    .clear-btn:hover {
+      opacity: 1;
+    }
+
+    /* Settings Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #1e293b;
+      color: #f8fafc;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 24px;
+      padding: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+    }
+
+    .close-modal {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .setting-row label {
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    .setting-row input {
+      width: 90px;
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1.05rem;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .save-settings-btn {
+      width: 100%;
+      padding: 13px;
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* Responsive fallback for tablets & phones */
+    @media (max-width: 920px) {
+      body {
+        padding: 16px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .top-bar {
+        justify-content: center;
+      }
+      .panel {
+        padding: 26px 20px;
+      }
+      .timer-wrapper {
+        width: 240px;
+        height: 240px;
+      }
+      .time-text {
+        font-size: 3.4rem;
+      }
+    }
+  </style>
+</head>
+<body data-theme="ghibli">
+
+  <div id="particles-container"></div>
+
+  <!-- Full-Width Header -->
+  <header class="top-bar">
+    <div class="brand-title" id="brand-title">Pomodoro</div>
+
+    <div class="theme-selector">
+      <button class="theme-btn active" onclick="setTheme('ghibli', this)">🌿 <span data-i18n="themeGhibli">Ghibli</span></button>
+      <button class="theme-btn" onclick="setTheme('potter', this)">⚡ <span data-i18n="themePotter">Hogwarts</span></button>
+      <button class="theme-btn" onclick="setTheme('japan', this)">🌸 <span data-i18n="themeJapan">Japan</span></button>
+      <button class="theme-btn" onclick="setTheme('autumn', this)">🍁 <span data-i18n="themeAutumn">Autumn</span></button>
+      <button class="theme-btn" onclick="setTheme('cosmic', this)">🌌 <span data-i18n="themeCosmic">Cosmic</span></button>
+    </div>
+
+    <div class="icon-actions">
+      <button class="action-icon-btn" onclick="toggleLanguage()" id="lang-btn" title="Switch Language">FR</button>
+      <button class="action-icon-btn" onclick="testBell()" title="Test Alarm Sound">🔔</button>
+      <button class="action-icon-btn" onclick="openSettings()" title="Timer Settings">⚙️</button>
+      <button class="action-icon-btn" onclick="toggleFullscreen()" id="fullscreen-btn" title="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <!-- Main Widescreen Two-Column Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Timer & Controls -->
+    <section class="panel timer-panel">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tab-focus" onclick="switchMode('focus')">📚 <span data-i18n="focusTab">Study</span></button>
+        <button class="mode-tab" id="tab-short" onclick="switchMode('short')">☕ <span data-i18n="shortTab">Short Break</span></button>
+        <button class="mode-tab" id="tab-long" onclick="switchMode('long')">🛋️ <span data-i18n="longTab">Long Break</span></button>
+      </div>
+
+      <div class="timer-wrapper">
+        <svg class="progress-ring" viewBox="0 0 300 300">
+          <circle class="progress-ring__track" cx="150" cy="150" r="136" />
+          <circle class="progress-ring__circle" id="progress-circle" cx="150" cy="150" r="136" />
+        </svg>
+        <div class="timer-display">
+          <div class="time-text" id="time-display">25:00</div>
+          <div class="status-label" id="status-label">Ready to focus?</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-primary" id="start-btn" onclick="toggleTimer()">Start</button>
+        <button class="btn-secondary" id="reset-btn" onclick="resetTimer()">Reset</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Atmosphere, Focus Goal & Stats -->
+    <section class="panel side-panel">
+      <div class="quote-card">
+        <div class="quote-tag" data-i18n="atmosphereTag">ATMOSPHERE</div>
+        <div class="theme-quote" id="theme-quote"></div>
+      </div>
+
+      <div class="goal-section">
+        <label class="section-label" for="task-input" data-i18n="goalLabel">🎯 CURRENT SESSION FOCUS</label>
+        <input type="text" class="task-input" id="task-input" placeholder="What are you studying in this session?" />
+      </div>
+
+      <div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-value" id="session-count">0</span>
+            <span class="stat-title" data-i18n="sessionsLabel">Completed Sessions</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value" id="total-minutes">0m</span>
+            <span class="stat-title" data-i18n="minutesLabel">Focused Time Today</span>
+          </div>
+        </div>
+        <div class="clear-row" style="margin-top: 10px;">
+          <button onclick="resetSessions()" class="clear-btn" data-i18n="clearBtn">Reset today's progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 data-i18n="settingsTitle">⏱️ Timer Settings (Minutes)</h3>
+        <button class="close-modal" onclick="closeSettings()">&times;</button>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="focusLabel">📚 Study / Focus:</label>
+        <input type="number" id="input-focus" min="1" max="180" value="25" />
+      </div>
+      <div class="setting-row">
+        <label data-i18n="shortLabel">☕ Short Break:</label>
+        <input type="number" id="input-short" min="1" max="60" value="5" />
+      </div>
+      <div class="setting-row">
+        <label data-i18n="longLabel">🛋️ Long Break:</label>
+        <input type="number" id="input-long" min="1" max="90" value="15" />
+      </div>
+      <button class="save-settings-btn" onclick="saveSettings()" data-i18n="saveBtn">Save & Apply</button>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        brand: "Pomodoro",
+        pageTitle: "Pomodoro Study Timer",
+        themeGhibli: "Ghibli",
+        themePotter: "Hogwarts",
+        themeJapan: "Japan",
+        themeAutumn: "Autumn",
+        themeCosmic: "Cosmic",
+        focusTab: "Study",
+        shortTab: "Short Break",
+        longTab: "Long Break",
+        start: "Start",
+        pause: "Pause",
+        resume: "Resume",
+        reset: "Reset",
+        ready: "Ready to focus?",
+        paused: "Paused",
+        focusing: "Deep focus in progress 🔥",
+        breaking: "Enjoy your break ☕",
+        doneFocus: "Great job! Study session complete 🎉",
+        doneBreak: "Break is over! Back to study 💪",
+        atmosphereTag: "ATMOSPHERE",
+        goalLabel: "🎯 CURRENT SESSION FOCUS",
+        placeholder: "What are you studying in this session?",
+        sessionsLabel: "Completed Sessions",
+        minutesLabel: "Focused Time Today",
+        clearBtn: "Reset today's progress",
+        settingsTitle: "⏱️ Timer Settings (Minutes)",
+        focusLabel: "📚 Study Time:",
+        shortLabel: "☕ Short Break:",
+        longLabel: "🛋️ Long Break:",
+        saveBtn: "Save & Apply",
+        notifTitle: "Pomodoro Timer",
+        notifFocusDone: "Study session finished! Time for a break.",
+        notifBreakDone: "Break is over! Ready to study again?",
+        quotes: {
+          ghibli: "“Quiet focus creates miracles. Take a deep breath and begin.” 🌿",
+          potter: "“Wit beyond measure is a man's greatest treasure. Lumos!” ⚡",
+          japan: "“Small steps every day build mountains of achievement.” 🌸",
+          autumn: "“Cozy autumn vibes for deep concentration and progress.” 🍁",
+          cosmic: "“Under these stars, you are building your future step by step.” 🌌"
+        }
+      },
+      fr: {
+        brand: "Minuteur Pomodoro",
+        pageTitle: "Minuteur Pomodoro",
+        themeGhibli: "Ghibli",
+        themePotter: "Poudlard",
+        themeJapan: "Japon",
+        themeAutumn: "Automne",
+        themeCosmic: "Étoiles",
+        focusTab: "Étude",
+        shortTab: "Pause courte",
+        longTab: "Longue pause",
+        start: "Démarrer",
+        pause: "Pause",
+        resume: "Reprendre",
+        reset: "Réinitialiser",
+        ready: "Prête à étudier ?",
+        paused: "En pause",
+        focusing: "Concentration intense 🔥",
+        breaking: "Profite de ta pause ☕",
+        doneFocus: "Bravo ! Session d'étude terminée 🎉",
+        doneBreak: "Pause terminée ! On reprend 💪",
+        atmosphereTag: "ATMOSPHÈRE",
+        goalLabel: "🎯 OBJECTIF DE LA SESSION",
+        placeholder: "Quelle matière révises-tu durant cette session ?",
+        sessionsLabel: "Sessions terminées",
+        minutesLabel: "Temps d'étude total",
+        clearBtn: "Réinitialiser les statistiques",
+        settingsTitle: "⏱️ Réglages du minuteur (Minutes)",
+        focusLabel: "📚 Temps d'étude :",
+        shortLabel: "☕ Pause courte :",
+        longLabel: "🛋️ Longue pause :",
+        saveBtn: "Enregistrer",
+        notifTitle: "Minuteur Pomodoro",
+        notifFocusDone: "Session d'étude terminée ! C'est l'heure de la pause.",
+        notifBreakDone: "La pause est finie ! Prête à reprendre ?",
+        quotes: {
+          ghibli: "« Le calme crée des miracles. Respire profondément et lance-toi. » 🌿",
+          potter: "« L'esprit est notre plus grande magie. Lumos sur tes objectifs ! » ⚡",
+          japan: "« Chaque petit pas construit une montagne de réussite. » 🌸",
+          autumn: "« Une ambiance d'automne chaleureuse pour une concentration maximale. » 🍁",
+          cosmic: "« Sous ces étoiles, tu construis ton avenir pas à pas. » 🌌"
+        }
+      }
+    };
+
+    const themeParticles = {
+      ghibli: ["🍃", "🌱", "✨", "🍀"],
+      potter: ["✨", "⚡", "🦉", "📜"],
+      japan: ["🌸", "💮", "🎐", "✨"],
+      autumn: ["🍁", "🍂", "🌻", "🧡"],
+      cosmic: ["⭐", "✨", "🌙", "💫"]
+    };
+
+    let currentLang = 'en';
+    let currentTheme = 'ghibli';
+    let durations = { focus: 25, short: 5, long: 15 };
+    let currentMode = 'focus';
+
+    let timeLeft = durations.focus * 60;
+    let totalTime = durations.focus * 60;
+    let endTime = null;
+    let timerInterval = null;
+    let isRunning = false;
+    let completedSessions = 0;
+    let totalFocusedMinutes = 0;
+
+    const circle = document.getElementById('progress-circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    circle.style.strokeDashoffset = 0;
+
+    function setProgress(percent) {
+      const offset = circumference - (percent / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function updateDisplay() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      document.getElementById('time-display').textContent = formatted;
+      document.title = `(${formatted}) ${i18n[currentLang].pageTitle}`;
+
+      const percent = totalTime > 0 ? ((totalTime - timeLeft) / totalTime) * 100 : 0;
+      setProgress(100 - percent);
+    }
+
+    function toggleTimer() {
+      initAudio();
+      requestNotificationPermission();
+
+      const t = i18n[currentLang];
+      const startBtn = document.getElementById('start-btn');
+      const statusLabel = document.getElementById('status-label');
+
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        startBtn.textContent = t.resume;
+        statusLabel.textContent = t.paused;
+      } else {
+        isRunning = true;
+        startBtn.textContent = t.pause;
+        statusLabel.textContent = currentMode === 'focus' ? t.focusing : t.breaking;
+        endTime = Date.now() + timeLeft * 1000;
+        timerInterval = setInterval(tick, 250);
+      }
+    }
+
+    function tick() {
+      if (!isRunning) return;
+      const remainingMs = endTime - Date.now();
+      const newTimeLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+
+      if (newTimeLeft !== timeLeft) {
+        timeLeft = newTimeLeft;
+        updateDisplay();
+      }
+
+      if (timeLeft <= 0) {
+        finishSession();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isRunning) {
+        tick();
+      }
+    });
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      endTime = null;
+      timeLeft = durations[currentMode] * 60;
+      totalTime = timeLeft;
+
+      const t = i18n[currentLang];
+      document.getElementById('start-btn').textContent = t.start;
+      document.getElementById('status-label').textContent = t.ready;
+      updateDisplay();
+    }
+
+    function finishSession() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      endTime = null;
+      playAlarmChime();
+
+      const t = i18n[currentLang];
+      document.getElementById('start-btn').textContent = t.start;
+
+      if (currentMode === 'focus') {
+        completedSessions++;
+        totalFocusedMinutes += durations.focus;
+        document.getElementById('session-count').textContent = completedSessions;
+        document.getElementById('total-minutes').textContent = `${totalFocusedMinutes}m`;
+        sendNotification(t.notifTitle, t.notifFocusDone);
+        switchMode(completedSessions % 4 === 0 ? 'long' : 'short');
+        document.getElementById('status-label').textContent = t.doneFocus;
+      } else {
+        sendNotification(t.notifTitle, t.notifBreakDone);
+        switchMode('focus');
+        document.getElementById('status-label').textContent = t.doneBreak;
+      }
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`tab-${mode}`).classList.add('active');
+      resetTimer();
+    }
+
+    function setTheme(themeName, btnElement) {
+      currentTheme = themeName;
+      document.body.setAttribute('data-theme', themeName);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      if (btnElement) btnElement.classList.add('active');
+
+      document.getElementById('theme-quote').textContent = i18n[currentLang].quotes[themeName];
+      spawnParticles(themeParticles[themeName]);
+    }
+
+    function spawnParticles(symbols) {
+      const container = document.getElementById('particles-container');
+      container.innerHTML = '';
+      for (let i = 0; i < 24; i++) {
+        const span = document.createElement('span');
+        span.className = 'particle';
+        span.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        span.style.left = Math.random() * 100 + 'vw';
+        span.style.animationDuration = (9 + Math.random() * 12) + 's';
+        span.style.animationDelay = (Math.random() * 9) + 's';
+        span.style.fontSize = (1.1 + Math.random() * 0.9) + 'rem';
+        container.appendChild(span);
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'fr' : 'en';
+      document.documentElement.lang = currentLang;
+      document.getElementById('lang-btn').textContent = currentLang === 'en' ? 'FR' : 'EN';
+      applyTranslations();
+      updateDisplay();
+    }
+
+    function applyTranslations() {
+      const t = i18n[currentLang];
+      document.getElementById('brand-title').textContent = t.brand;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      document.getElementById('task-input').placeholder = t.placeholder;
+      document.getElementById('reset-btn').textContent = t.reset;
+      document.getElementById('theme-quote').textContent = t.quotes[currentTheme];
+
+      const startBtn = document.getElementById('start-btn');
+      const statusLabel = document.getElementById('status-label');
+
+      if (isRunning) {
+        startBtn.textContent = t.pause;
+        statusLabel.textContent = currentMode === 'focus' ? t.focusing : t.breaking;
+      } else if (timeLeft < totalTime && timeLeft > 0) {
+        startBtn.textContent = t.resume;
+        statusLabel.textContent = t.paused;
+      } else {
+        startBtn.textContent = t.start;
+        statusLabel.textContent = t.ready;
+      }
+    }
+
+    function toggleFullscreen() {
+      const btn = document.getElementById('fullscreen-btn');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        btn.textContent = '✕';
+      } else {
+        document.exitFullscreen().catch(() => {});
+        btn.textContent = '⛶';
+      }
+    }
+
+    function openSettings() {
+      document.getElementById('input-focus').value = durations.focus;
+      document.getElementById('input-short').value = durations.short;
+      document.getElementById('input-long').value = durations.long;
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      const f = parseInt(document.getElementById('input-focus').value) || 25;
+      const s = parseInt(document.getElementById('input-short').value) || 5;
+      const l = parseInt(document.getElementById('input-long').value) || 15;
+
+      durations = {
+        focus: Math.max(1, Math.min(180, f)),
+        short: Math.max(1, Math.min(60, s)),
+        long: Math.max(1, Math.min(90, l))
+      };
+
+      closeSettings();
+      resetTimer();
+    }
+
+    function resetSessions() {
+      completedSessions = 0;
+      totalFocusedMinutes = 0;
+      document.getElementById('session-count').textContent = '0';
+      document.getElementById('total-minutes').textContent = '0m';
+    }
+
+    function playAlarmChime() {
+      try {
+        initAudio();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.22);
+
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + idx * 0.22 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.22 + 0.9);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.22);
+          osc.stop(audioCtx.currentTime + idx * 0.22 + 0.95);
+        });
+      } catch (e) {}
+    }
+
+    function testBell() {
+      playAlarmChime();
+    }
+
+    function requestNotificationPermission() {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }
+
+    function sendNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    }
+
+    setTheme('ghibli', document.querySelector('.theme-btn'));
+    applyTranslations();
+    updateDisplay();
+  </script>
+</body>
+  </html>
